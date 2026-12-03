@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
@@ -26,6 +26,7 @@ export class LoginComponent implements OnInit {
 
    isLoading = this.authService.isLoading;
    error = this.authService.error;
+   showPassword = signal(false);
 
 
    ngOnInit(): void {

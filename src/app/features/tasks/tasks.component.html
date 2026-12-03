@@ -1,0 +1,327 @@
+<app-navbar pageTitle="Task Management" />
+
+<main class="page-shell">
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="section-title">
+          {{ auth.currentUser()?.role === 'Admin' ? 'All Tasks' : 'My Tasks' }}
+        </h2>
+        <p class="stats-line">
+          {{ totalCount() }} Total &middot;
+          {{ pendingCount() }} Pending &middot;
+          {{ doneCount() }} Done &middot;
+          {{ disabledCount() }} Disabled
+        </p>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-primary" (click)="openCreateForm()">
+          New Task
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="summarizing()"
+          (click)="summarizeTasks()"
+        >
+          {{ summarizing() ? 'Summarizing...' : 'Summarize with AI' }}
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="refreshing()"
+          (click)="refreshTasks()"
+        >
+          {{ refreshing() ? 'Refreshing...' : 'Refresh' }}
+        </button>
+      </div>
+    </div>
+
+    @if (feedbackMessage()) {
+      <div class="task-banner success">{{ feedbackMessage() }}</div>
+    }
+
+    @if (errorMessage()) {
+      <div class="task-banner error">{{ errorMessage() }}</div>
+    }
+
+    @if (showForm()) {
+      <form class="inline-form-box" [formGroup]="taskForm" (ngSubmit)="submitForm()">
+        <h3 class="form-heading">
+          {{ editingTaskId() !== null ? 'Edit Task' : 'Create New Task' }}
+        </h3>
+
+        <div class="grid-4">
+          <div class="form-field">
+            <label for="task-title">Title</label>
+            <input
+              id="task-title"
+              type="text"
+              formControlName="title"
+              placeholder="Complete Module 11 lab"
+              [class.invalid]="taskForm.controls.title.touched && taskForm.controls.title.invalid"
+            />
+            @if (taskForm.controls.title.touched && taskForm.controls.title.invalid) {
+              <span class="field-error">Title is required (2-140 characters)</span>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="task-priority">Priority</label>
+            <select id="task-priority" formControlName="priority">
+              <option value="Low">Low</option>
+              <option value="Medium">Medium</option>
+              <option value="High">High</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="task-due">Due Date (optional)</label>
+            <input id="task-due" type="date" formControlName="dueDate" />
+          </div>
+
+          @if (auth.currentUser()?.role === 'Admin') {
+            <div class="form-field">
+              <label for="task-assign">Assign To</label>
+              <select id="task-assign" formControlName="assigneeId">
+                @for (u of activeUsers(); track u.id) {
+                  <option [ngValue]="u.id">
+                    {{ u.id === auth.currentUser()?.id ? u.name + ' (You)' : u.name + ' (' + u.role + ')' }}
+                  </option>
+                }
+              </select>
+            </div>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="task-desc">Description (optional)</label>
+          <textarea
+            id="task-desc"
+            rows="3"
+            formControlName="description"
+            placeholder="Add task details..."
+          ></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+            {{ editingTaskId() !== null ? 'Save Changes' : 'Create Task' }}
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="cancelForm()">
+            Cancel
+          </button>
+        </div>
+      </form>
+    }
+
+    <div class="toolbar">
+      <input
+        type="text"
+        class="search-input"
+        placeholder="Search tasks..."
+        [value]="searchQuery()"
+        (input)="searchQuery.set($any($event.target).value)"
+      />
+
+      <div class="filter-group">
+        <div class="segmented">
+          <button type="button" [class.active]="statusFilter() === 'All'" (click)="statusFilter.set('All')">All</button>
+          <button type="button" [class.active]="statusFilter() === 'Pending'" (click)="statusFilter.set('Pending')">Pending</button>
+          <button type="button" [class.active]="statusFilter() === 'Done'" (click)="statusFilter.set('Done')">Done</button>
+        </div>
+
+        <select class="filter-select" [value]="priorityFilter()" (change)="priorityFilter.set($any($event.target).value)"
+        >
+          <option value="All">All Priorities</option>
+          <option value="High">High</option>
+          <option value="Medium">Medium</option>
+          <option value="Low">Low</option>
+        </select>
+
+        @if (auth.currentUser()?.role === 'Admin') {
+          <select class="filter-select" [value]="userFilter()" (change)="userFilter.set($any($event.target).value)"
+          >
+            <option value="All">All Users</option>
+            @for (u of activeUsers(); track u.id) {
+              <option [value]="u.id">{{ u.name }}</option>
+            }
+          </select>
+
+          <select class="filter-select" [value]="stateFilter()" (change)="stateFilter.set($any($event.target).value)"
+          >
+            <option value="All">All States</option>
+            <option value="Active">Active Only</option>
+            <option value="Disabled">Disabled Only</option>
+          </select>
+        }
+      </div>
+    </div>
+
+    @if (aiSummary(); as summary) {
+      <section class="ai-summary-card">
+        <div class="ai-summary-header">
+          <div>
+            <h3 class="ai-summary-title">AI Task Summary</h3>
+            <p class="ai-summary-meta">
+              {{ summary.model }} &middot;
+              {{ summary.taskCount }} {{ summary.taskCount === 1 ? 'task' : 'tasks' }} &middot;
+              {{ summary.generatedAt | date:'shortTime' }}
+            </p>
+          </div>
+
+          <div class="ai-summary-actions">
+            <button
+              type="button"
+              class="btn-row btn-row-neutral"
+              [disabled]="summarizing()"
+              (click)="summarizeTasks()"
+            >
+              {{ summarizing() ? 'Refreshing...' : 'Refresh Summary' }}
+            </button>
+            <button
+              type="button"
+              class="btn-row btn-row-neutral"
+              (click)="dismissSummary()"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+
+        <div class="ai-summary-section">
+          <h4 class="ai-summary-label">Overview</h4>
+          <p class="ai-summary-overview">{{ summary.overview }}</p>
+        </div>
+
+        <div class="ai-summary-columns">
+          <div>
+            <h4 class="ai-summary-label">Priority Focus</h4>
+            @if (summary.priorityFocus.length > 0) {
+              <ul class="ai-summary-list">
+                @for (item of summary.priorityFocus; track item) {
+                  <li>{{ item }}</li>
+                }
+              </ul>
+            } @else {
+              <p class="ai-summary-empty">No priority items right now.</p>
+            }
+          </div>
+
+          <div>
+            <h4 class="ai-summary-label">Next-Step Ideas</h4>
+            @if (summary.nextStepIdeas.length > 0) {
+              <ul class="ai-summary-list">
+                @for (idea of summary.nextStepIdeas; track idea) {
+                  <li>{{ idea }}</li>
+                }
+              </ul>
+            } @else {
+              <p class="ai-summary-empty">No next-step suggestions.</p>
+            }
+          </div>
+        </div>
+      </section>
+    }
+
+    @if (filteredTasks().length === 0) {
+      <div class="empty-state">No tasks found. Create a new task to get started.</div>
+    } @else {
+      <div class="table-wrap">
+        <table class="tasks-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Task</th>
+              <th>Assignee</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Due</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (task of filteredTasks(); track task.id) {
+              <tr [class.disabled-row]="task.isDisabled">
+                <td class="id-cell">#{{ task.id }}</td>
+
+                <td>
+                  <div class="task-title" [class.done]="task.status === 'Done'">{{ task.title }}</div>
+                  @if (task.description) {
+                    <div class="task-desc">{{ task.description }}</div>
+                  }
+                </td>
+
+                <td>
+                  <div class="assignee-name">{{ getAssigneeName(task) }}</div>
+                  @if (getAssigneeEmail(task)) {
+                    <div class="assignee-email">{{ getAssigneeEmail(task) }}</div>
+                  }
+                </td>
+
+                <td>
+                  <span
+                    class="priority-text"
+                    [class.priority-high]="task.priority === 'High'"
+                    [class.priority-medium]="task.priority === 'Medium'"
+                    [class.priority-low]="task.priority === 'Low'"
+                  >
+                    {{ task.priority }}
+                  </span>
+                </td>
+
+                <td class="status-cell">
+                  <span>{{ task.status }}</span>
+                  @if (task.isDisabled) {
+                    <span class="status-disabled-tag"> &middot; Disabled</span>
+                  }
+                </td>
+
+                <td class="due-cell">{{ formatDueDate(task.dueDate) }}</td>
+
+                <td>
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="btn-row"
+                      [class.btn-row-primary]="task.status === 'Pending'"
+                      [class.btn-row-neutral]="task.status === 'Done'"
+                      [disabled]="task.isDisabled"
+                      (click)="toggleStatus(task)"
+                    >
+                      {{ task.status === 'Done' ? 'Reopen' : 'Mark Done' }}
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn-row btn-row-neutral"
+                      [disabled]="task.isDisabled"
+                      (click)="startEdit(task)"
+                    >
+                      Edit
+                    </button>
+
+                    @if (auth.currentUser()?.role === 'Admin') {
+                      <button
+                        type="button"
+                        class="btn-row"
+                        [class.btn-row-danger]="!task.isDisabled"
+                        [class.btn-row-neutral]="task.isDisabled"
+                        (click)="toggleDisabled(task)"
+                      >
+                        {{ task.isDisabled ? 'Enable' : 'Disable' }}
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</main>

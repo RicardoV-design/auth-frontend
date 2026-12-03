@@ -3,15 +3,10 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { User, UserRole } from '../models/app.models';
 
 // Interfaces matching backend DTOs
-export interface User {
-   id: number;
-   name: string;
-   email: string;
-   isActive: boolean;
-   createdAt: string;
-}
+export type { User, UserRole };
 
 export interface LoginRequest {
    email: string;
@@ -21,8 +16,8 @@ export interface LoginRequest {
 export interface RegisterRequest {
    name: string;
    email: string;
-   password: string;
    age?: number;
+   password: string;
 }
 
 export interface AuthResponse {
@@ -58,6 +53,7 @@ export class AuthService {
    // === COMPUTED SIGNALS (Derived State) ===
    isLoggedIn = computed(() => !!this.tokenSignal() && !!this.currentUserSignal());
    currentUser = computed(() => this.currentUserSignal());
+   isAdmin = computed(() => this.currentUserSignal()?.role === 'Admin');
    currentToken = computed(() => this.tokenSignal());
    isLoading = computed(() => this.loadingSignal());
    error = computed(() => this.errorSignal());
@@ -81,7 +77,7 @@ export class AuthService {
                error: (error) => {
                    this.loadingSignal.set(false);
                    this.errorSignal.set(
-                       error.error?.error?.message || 'Login failed'
+                       error.error?.error?.message || error.error?.message || 'Login failed'
                    );
                }
            }),
@@ -104,7 +100,7 @@ export class AuthService {
                error: (error) => {
                    this.loadingSignal.set(false);
                    this.errorSignal.set(
-                       error.error?.error?.message || 'Registration failed'
+                       error.error?.error?.message || error.error?.message || 'Registration failed'
                    );
                }
            }),
@@ -149,8 +145,14 @@ export class AuthService {
 
    getCurrentUser(): Observable<User> {
        return this.http.get<ApiResponse<User>>(`${this.apiUrl}/auth/me`).pipe(
-           map(response => response.data!)
+           map(response => response.data!),
+           tap(user => this.setCurrentUser(user))
        );
+   }
+
+   setCurrentUser(user: User): void {
+       this.currentUserSignal.set(user);
+       localStorage.setItem('current_user', JSON.stringify(user));
    }
 
    logout(): void {

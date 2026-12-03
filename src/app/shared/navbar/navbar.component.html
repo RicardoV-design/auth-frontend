@@ -1,0 +1,30 @@
+<header class="topbar">
+      <div class="topbar-left">
+        <h1 class="brand-title">{{ pageTitle() }}</h1>
+        <nav class="nav-tabs">
+          <a
+            routerLink="/dashboard"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
+          >
+            Overview
+          </a>
+          <a routerLink="/tasks" routerLinkActive="active">
+            Tasks
+          </a>
+          @if (auth.currentUser()?.role === 'Admin') {
+            <a routerLink="/users" routerLinkActive="active">
+              User Management
+            </a>
+          }
+        </nav>
+      </div>
+
+      <div class="topbar-right">
+        @if (auth.currentUser(); as user) {
+          <span class="user-meta">{{ user.name }} &middot; {{ user.role }}</span>
+        }
+        <button type="button" class="btn-logout" (click)="logout()">Logout</button>
+      </div>
+    </header>
+    

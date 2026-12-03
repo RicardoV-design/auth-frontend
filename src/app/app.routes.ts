@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
+import { adminGuard } from './core/guards/admin.guard';
 
 
 export const routes: Routes = [
@@ -48,6 +49,20 @@ export const routes: Routes = [
        loadComponent: () =>
            import('./features/dashboard/dashboard.component')
            .then(m => m.DashboardComponent)
+   },
+    {
+       path: 'tasks',
+       canActivate: [authGuard],
+       loadComponent: () =>
+           import('./features/tasks/tasks.component')
+           .then(m => m.TasksComponent)
+   },
+   {
+       path: 'users',
+       canActivate: [authGuard, adminGuard],
+       loadComponent: () =>
+           import('./features/users/users.component')
+           .then(m => m.UsersComponent)
    },
    {
        path: '',

@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -17,17 +17,19 @@ export class RegisterComponent {
    private router = inject(Router);
 
    successMessage: string | null = null;
+   showPassword = signal(false);
+   showConfirmPassword = signal(false);
 
    registerForm = this.fb.group({
        name: ['', [Validators.required, Validators.minLength(2)]],
        email: ['', [Validators.required, Validators.email]],
+       age: [null as number | null, [Validators.min(1), Validators.max(120)]],
        password: ['', [
            Validators.required,
            Validators.minLength(8),
            Validators.pattern(/^(?=.*[A-Za-z])(?=.*\d)/)
        ]],
-       confirmPassword: ['', Validators.required],
-       age: [null, [Validators.min(13), Validators.max(120)]]
+       confirmPassword: ['', Validators.required]
    });
 
    isLoading = this.authService.isLoading;
@@ -39,14 +41,25 @@ export class RegisterComponent {
            return;
        }
 
-       const { name, email, password, confirmPassword, age } = this.registerForm.value;
+       const { name, email, age, password, confirmPassword } = this.registerForm.value;
 
        if (password !== confirmPassword) {
            this.authService['errorSignal'].set('Passwords do not match');
            return;
        }
 
-       this.authService.register({ name: name!, email: email!, password: password!, age: age! || undefined })
+       const parsedAge =
+           age !== null && age !== undefined && String(age).trim() !== ''
+               ? Number(age)
+               : undefined;
+
+       this.authService.register({
+           name: name!,
+           email: email!,
+           password: password!,
+           ...(parsedAge !== undefined ? { age: parsedAge } : {})
+       })
+
            .subscribe({
                next: (response) => {
                    this.successMessage = response.message;

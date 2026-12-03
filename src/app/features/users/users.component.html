@@ -1,0 +1,163 @@
+<app-navbar pageTitle="User Management" />
+
+<main class="page-shell">
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="section-title">Directory &amp; Role Controls</h2>
+        <p class="stats-line">
+          {{ totalCount() }} Total &middot;
+          {{ adminCount() }} Admin &middot;
+          {{ disabledCount() }} Disabled
+        </p>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-primary" (click)="toggleForm()">
+          {{ showCreateForm() ? 'Close Form' : 'Add User' }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="refreshing()"
+          (click)="refreshUsers()"
+        >
+          {{ refreshing() ? 'Refreshing...' : 'Refresh List' }}
+        </button>
+      </div>
+    </div>
+
+    @if (showCreateForm()) {
+      <form class="inline-form-box" [formGroup]="userForm" (ngSubmit)="createUser()">
+        <h3 class="form-heading">Create New User</h3>
+        <p class="form-sub">New users added here are automatically verified and ready to sign in.</p>
+
+        @if (formError()) {
+          <div class="error-banner">{{ formError() }}</div>
+        }
+
+        <div class="grid-4">
+          <div class="form-field">
+            <label for="u-name">Full Name</label>
+            <input id="u-name" type="text" formControlName="name" placeholder="Jane Doe" />
+          </div>
+
+          <div class="form-field">
+            <label for="u-email">Email</label>
+            <input id="u-email" type="email" formControlName="email" placeholder="jane@example.com" />
+          </div>
+
+          <div class="form-field">
+            <label for="u-pass">Password</label>
+            <input id="u-pass" type="password" formControlName="password" placeholder="Min 8 chars, letter + number" />
+          </div>
+
+          <div class="form-field">
+            <label for="u-role">Role</label>
+            <select id="u-role" formControlName="role">
+              <option value="User">User</option>
+              <option value="Admin">Admin</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-field age-wrap">
+          <label for="u-age">Age (optional)</label>
+          <input id="u-age" type="number" formControlName="age" placeholder="18" />
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+            Create User
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="toggleForm()">
+            Cancel
+          </button>
+        </div>
+      </form>
+    }
+
+    <div class="toolbar">
+      <input
+        type="text"
+        class="search-input"
+        placeholder="Search by name or email..."
+        [value]="searchQuery()"
+        (input)="searchQuery.set($any($event.target).value)"
+      />
+
+      <div class="segmented">
+        <button type="button" [class.active]="activeTab() === 'All'" (click)="activeTab.set('All')">All</button>
+        <button type="button" [class.active]="activeTab() === 'Admins'" (click)="activeTab.set('Admins')">Admins</button>
+        <button type="button" [class.active]="activeTab() === 'Users'" (click)="activeTab.set('Users')">Users</button>
+        <button type="button" [class.active]="activeTab() === 'Disabled'" (click)="activeTab.set('Disabled')">Disabled</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>User</th>
+            <th>Status</th>
+            <th>Role</th>
+            <th>Joined</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of filteredUsers(); track u.id) {
+            <tr>
+              <td class="id-cell">#{{ u.id }}</td>
+              <td>
+                <div class="user-name">
+                  {{ u.name }}
+                  @if (isSelf(u)) {
+                    <span class="you-tag">(You)</span>
+                  }
+                </div>
+                <div class="user-email">{{ u.email }}</div>
+              </td>
+              <td>
+                <span class="status-muted">{{ u.isVerified ? 'Verified' : 'Unverified' }} &middot; </span>
+                <span [class.status-active]="u.isActive" [class.status-disabled]="!u.isActive">
+                  {{ u.isActive ? 'Active' : 'Disabled' }}
+                </span>
+              </td>
+              <td>
+                <select
+                  class="role-select"
+                  [value]="u.role"
+                  [disabled]="isSelf(u)"
+                  (change)="onRoleChange(u, $any($event.target).value)"
+                >
+                  <option value="Admin">Admin</option>
+                  <option value="User">User</option>
+                </select>
+              </td>
+              <td>{{ u.createdAt | date:'MMM d, y' }}</td>
+              <td>
+                @if (u.role === 'Admin' || isSelf(u)) {
+                  <span class="protected-text">Protected</span>
+                } @else if (u.isActive) {
+                  <button type="button" class="btn-disable" (click)="toggleUserActive(u)">
+                    Disable
+                  </button>
+                } @else {
+                  <button type="button" class="btn-enable" (click)="toggleUserActive(u)">
+                    Enable
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="empty-state">No users found.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
