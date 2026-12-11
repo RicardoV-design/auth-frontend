@@ -46,6 +46,7 @@ export class UsersComponent implements OnInit {
     password: ['', [Validators.required, Validators.pattern(/^(?=.*[A-Za-z])(?=.*\d).{8,}$/)]],
     role: ['User' as UserRole, Validators.required],
     age: [null as number | null],
+    company: ['', [Validators.maxLength(100)]],
   });
 
   ngOnInit(): void {
@@ -76,6 +77,7 @@ export class UsersComponent implements OnInit {
       password: '',
       role: 'User',
       age: null,
+      company: '',
     });
     this.searchQuery.set('');
     this.activeTab.set('All');
@@ -98,7 +100,7 @@ export class UsersComponent implements OnInit {
     this.showCreateForm.update((v) => !v);
     this.formError.set(null);
     if (this.showCreateForm()) {
-      this.userForm.reset({ name: '', email: '', password: '', role: 'User', age: null });
+      this.userForm.reset({ name: '', email: '', password: '', role: 'User', age: null, company: '' }); // add phone ''
     }
   }
 
@@ -120,6 +122,7 @@ export class UsersComponent implements OnInit {
         password: val.password,
         role: val.role,
         age: val.age ? Number(val.age) : null,
+        company: val.company.trim() || null,
       })
       .subscribe({
         next: (created) => {

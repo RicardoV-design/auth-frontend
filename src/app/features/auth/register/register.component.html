@@ -61,6 +61,21 @@
                    }
                </div>
 
+               <!-- <div class="form-group">
+                <label for="phone">Phone (optional)</label>
+                <input
+                    id="phone"
+                    type="text"
+                    formControlName="phone"
+                    placeholder="09XX-XXX-XXXX"
+                    maxlength="20"
+                    [class.error]="f['phone'].invalid && f['phone'].touched"
+                />
+                @if (f['phone'].invalid && f['phone'].touched) {
+                    <span class="error-message">Phone number must not exceed 20 characters</span>
+                }
+                </div> -->
+
                <div class="form-group">
                    <label for="password">Password</label>
                    <div class="password-wrapper">

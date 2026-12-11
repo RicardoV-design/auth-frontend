@@ -61,9 +61,16 @@
           </div>
         </div>
 
-        <div class="form-field age-wrap">
-          <label for="u-age">Age (optional)</label>
-          <input id="u-age" type="number" formControlName="age" placeholder="18" />
+        <div class="grid-4">
+          <div class="form-field">
+            <label for="u-age">Age (optional)</label>
+            <input id="u-age" type="number" formControlName="age" placeholder="18" />
+          </div>
+
+          <div class="form-field">
+            <label for="u-company">Company (optional)</label>
+            <input id="u-company" type="text" formControlName="company" placeholder="Concentrix" maxlength="100" />
+          </div>
         </div>
 
         <div class="form-actions">
@@ -100,6 +107,7 @@
           <tr>
             <th>ID</th>
             <th>User</th>
+            <th>Company</th>
             <th>Status</th>
             <th>Role</th>
             <th>Joined</th>
@@ -119,6 +127,7 @@
                 </div>
                 <div class="user-email">{{ u.email }}</div>
               </td>
+                <td>{{ u.company || '—' }}</td>
               <td>
                 <span class="status-muted">{{ u.isVerified ? 'Verified' : 'Unverified' }} &middot; </span>
                 <span [class.status-active]="u.isActive" [class.status-disabled]="!u.isActive">
@@ -153,7 +162,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="6" class="empty-state">No users found.</td>
+              <td colspan="7" class="empty-state">No users found.</td>
             </tr>
           }
         </tbody>

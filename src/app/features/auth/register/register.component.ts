@@ -24,6 +24,7 @@ export class RegisterComponent {
        name: ['', [Validators.required, Validators.minLength(2)]],
        email: ['', [Validators.required, Validators.email]],
        age: [null as number | null, [Validators.min(1), Validators.max(120)]],
+    //    phone: ['', [Validators.maxLength(20)]],
        password: ['', [
            Validators.required,
            Validators.minLength(8),
@@ -41,7 +42,7 @@ export class RegisterComponent {
            return;
        }
 
-       const { name, email, age, password, confirmPassword } = this.registerForm.value;
+       const { name, email, age, password, confirmPassword } = this.registerForm.value; // add phone here if ever
 
        if (password !== confirmPassword) {
            this.authService['errorSignal'].set('Passwords do not match');
@@ -53,11 +54,18 @@ export class RegisterComponent {
                ? Number(age)
                : undefined;
 
+        // const parsedPhone =
+        //    phone !== null && phone !== undefined && phone.trim() !== ''
+        //        ? phone.trim()
+        //        : undefined;
+        
+
        this.authService.register({
            name: name!,
            email: email!,
            password: password!,
-           ...(parsedAge !== undefined ? { age: parsedAge } : {})
+           ...(parsedAge !== undefined ? { age: parsedAge } : {}),
+        //    ...(parsedPhone !== undefined ? { phone: parsedPhone } : {})
        })
 
            .subscribe({

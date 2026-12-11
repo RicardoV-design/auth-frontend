@@ -12,6 +12,7 @@ export interface User {
   id: number;
   name: string;
   email: string;
+  company?: string | null;
   role: UserRole;
   age?: number | null;
   isVerified: boolean;
@@ -54,9 +55,10 @@ export interface UpdateTaskDto {
 export interface AdminCreateUserDto {
   name: string;
   email: string;
-  password: string;
+  password?: string;
   role: UserRole;
   age?: number | null;
+  company: string | null;
 }
 
 export interface TaskAiSummary {

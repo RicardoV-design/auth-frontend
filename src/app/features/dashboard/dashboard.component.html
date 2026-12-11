@@ -7,6 +7,7 @@
       <p class="meta-line">You are logged in as <strong>{{ user.email }}</strong></p>
       <p class="meta-line">Role: <strong>{{ user.role }}</strong></p>
       <p class="meta-line">Age: <strong>{{ user.age ?? 'Not provided' }}</strong></p>
+      <p class="meta-line">Company: <strong>{{ user.company ?? 'Not provided' }}</strong></p>
       <p class="meta-line muted">
         Account created: {{ user.createdAt | date:'medium' }}
       </p>
